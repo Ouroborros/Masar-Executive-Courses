@@ -286,6 +286,19 @@ h3, h4 { font-weight: 400; line-height: var(--lh-title); }
   background: var(--ground);
 }
 @media (min-width: 900px) { .masthead { position: sticky; inset-block-start: 0; z-index: 100; } }
+/* A clay hairline along the masthead's foot that fills as the page scrolls.
+   Driven by the scroll timeline on the compositor: no script, no listener. */
+.masthead { position: relative; }
+@media (min-width: 900px) { .masthead { position: sticky; } }
+@supports (animation-timeline: scroll()) {
+  .masthead::after {
+    content: ""; position: absolute; inset-inline: 0; inset-block-end: -1px; block-size: 2px;
+    background: var(--clay); transform-origin: var(--origin); transform: scaleX(0);
+    animation: masthead-progress linear both; animation-timeline: scroll(root);
+    pointer-events: none;
+  }
+  @keyframes masthead-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+}
 .masthead__in { display: flex; align-items: center; gap: var(--sp-4); min-block-size: var(--hdr-h); }
 
 .wordmark { display: inline-flex; align-items: center; gap: 10px; flex: none; }
@@ -425,7 +438,13 @@ select.ctl { appearance: none; padding-inline-end: 28px; }
   position: absolute; inset: 0; inset-block-end: clamp(56px, 8vw, 96px); z-index: -1; overflow: hidden;
   background: linear-gradient(160deg, #4A3B2C, #7A5540 60%, #A9502D);
 }
-.hero__fig img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.hero__fig img { position: absolute; inset-inline: 0; inset-block-start: -12%; inline-size: 100%; block-size: 124%; object-fit: cover; }
+/* The photograph is cut taller than its frame and drifts through it as the
+   page scrolls: a scroll timeline on the compositor, transform only. */
+@supports (animation-timeline: scroll()) {
+  .hero__fig img { animation: hero-drift linear both; animation-timeline: scroll(root); animation-range: 0 110vh; will-change: transform; }
+  @keyframes hero-drift { from { transform: translate3d(0, -6%, 0); } to { transform: translate3d(0, 6%, 0); } }
+}
 .hero__fig::after {
   content: ""; position: absolute; inset: 0;
   background: linear-gradient(to top, rgba(24, 18, 12, .86) 0%, rgba(24, 18, 12, .5) 45%, rgba(24, 18, 12, .28) 100%);
@@ -937,6 +956,33 @@ select.ctl { appearance: none; padding-inline-end: 28px; }
 }
 .js [data-reveal].is-in { opacity: 1; transform: none; }
 
+/* The pointer tag: a small pill that follows a fine pointer over a row or a
+   school card and names what a click does. Transform only, one listener,
+   a frame loop that stops when the pointer is still; never on touch. */
+.cursor-tag {
+  position: fixed; top: 0; left: 0; z-index: 160;   /* physical: the transform is in viewport pixels in both directions */
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 11px;
+  background: var(--ink); color: var(--ground); border-radius: 999px;
+  font-family: var(--font-label); font-size: var(--fs-100); font-weight: 600;
+  letter-spacing: var(--track); text-transform: var(--caps); white-space: nowrap;
+  pointer-events: none; opacity: 0; will-change: transform;
+  transition: opacity .16s ease;
+}
+:root[dir="rtl"] .cursor-tag { font-family: var(--arabic-body); font-size: var(--fs-150); letter-spacing: 0; text-transform: none; }
+.cursor-tag .go { color: var(--clay); inline-size: 16px; block-size: 16px; transition: none; }
+.cursor-tag.is-on { opacity: 1; }
+@media (hover: none), (pointer: coarse) { .cursor-tag { display: none; } }
+
+/* A count that answers: when the number changes it steps up into place. */
+@keyframes tick { from { opacity: .15; transform: translateY(.35em); } to { opacity: 1; transform: none; } }
+.is-tick { animation: tick .34s cubic-bezier(.22, .72, .2, 1) both; }
+[data-finder-go] { overflow: hidden; }
+[data-finder-go] > span { display: inline-block; }
+
+/* The ground changes as one crossfade rather than a flash, where the page
+   can do it. */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .36s; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     transition-duration: .001ms !important;
@@ -944,6 +990,9 @@ select.ctl { appearance: none; padding-inline-end: 28px; }
     scroll-behavior: auto !important;
   }
   .js [data-reveal] { opacity: 1; transform: none; }
+  .masthead::after, .hero__fig img { animation: none !important; }
+  .hero__fig img { transform: none; }
+  .cursor-tag { display: none; }
 }
 
 /* --- The Arabic backstop, last ------------------------------------------- */

@@ -321,9 +321,14 @@
           if (next === 'system') localStorage.removeItem('masar-theme');
           else localStorage.setItem('masar-theme', next);
         } catch (e) {}
-        if (next === 'system') document.documentElement.removeAttribute('data-theme');
-        else document.documentElement.setAttribute('data-theme', next);
-        paint();
+        const apply = function () {
+          if (next === 'system') document.documentElement.removeAttribute('data-theme');
+          else document.documentElement.setAttribute('data-theme', next);
+          paint();
+        };
+        const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!reduce && typeof document.startViewTransition === 'function') document.startViewTransition(apply);
+        else apply();
       });
     }
 
@@ -511,7 +516,7 @@
       KEYS.forEach((k) => { if (state[k]) p.set(k, state[k]); });
       const qs = p.toString();
       go.setAttribute('href', 'courses.html' + (qs ? '?' + qs : ''));
-      go.textContent = n ? t('hero.see', { n: I.programmeCount(n) }) : t('hero.none');
+      setCount(go, n ? t('hero.see', { n: I.programmeCount(n) }) : t('hero.none'));
     }
 
     KEYS.forEach((k) => sel[k].addEventListener('change', function () {
@@ -732,7 +737,7 @@
 
       const countEl = document.querySelector('[data-results-count]');
       const labelEl = document.querySelector('[data-results-label]');
-      if (countEl) countEl.textContent = I.num(found.length);
+      if (countEl) setCount(countEl, I.num(found.length));
       if (labelEl) labelEl.textContent = t('results.match');
       const bar = document.querySelector('[data-bar-count]');
       if (bar) bar.textContent = I.programmeCount(found.length);
@@ -1035,6 +1040,67 @@
 
   function arm(el) { io.observe(el); }
 
+  /* A count that changes steps into place; the first paint and an unchanged
+     value stay still. The text sits in a span so the step is clipped by the
+     control, not by the page. */
+  function setCount(el, text) {
+    let span = el.firstElementChild;
+    if (!span || span.tagName !== 'SPAN') { el.textContent = ''; span = document.createElement('span'); el.appendChild(span); span.textContent = text; return; }
+    if (span.textContent === text) return;
+    span.textContent = text;
+    span.classList.remove('is-tick');
+    void span.offsetWidth;
+    span.classList.add('is-tick');
+  }
+
+  /* The pointer tag. Built once per document, shared by every row and card
+     rendered after it; one passive listener on the document, and a frame
+     loop that runs only while the pointer is over a target and still
+     moving. Hover-capable fine pointers only; never when motion is reduced. */
+  function initCursorTag() {
+    if (document.querySelector('.cursor-tag')) return;
+    const fine = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!fine || reduce) return;
+
+    const tag = document.createElement('div');
+    tag.className = 'cursor-tag';
+    tag.setAttribute('aria-hidden', 'true');
+    tag.innerHTML = '<span></span>' + ARROW;
+    document.body.appendChild(tag);
+    const label = tag.firstElementChild;
+
+    let x = 0, y = 0, tx = 0, ty = 0, on = false, raf = 0, kind = '';
+    const rtl = I.IS_RTL;
+    function place() {
+      const dx = rtl ? -(18 + tag.offsetWidth) : 18;
+      tag.style.transform = 'translate3d(' + (x + dx) + 'px,' + (y + 20) + 'px,0)';
+    }
+    function step() {
+      x += (tx - x) * .24; y += (ty - y) * .24;
+      place();
+      if (on && (Math.abs(tx - x) > .3 || Math.abs(ty - y) > .3)) raf = requestAnimationFrame(step);
+      else raf = 0;
+    }
+    function show(next) {
+      if (next === kind) return;
+      kind = next;
+      if (kind) { label.textContent = t(kind === 'scard' ? 'tag.school' : 'tag.row'); x = tx; y = ty; place(); }
+      on = !!kind;
+      tag.classList.toggle('is-on', on);
+    }
+    document.addEventListener('pointermove', function (e) {
+      if (e.pointerType && e.pointerType !== 'mouse') return;
+      tx = e.clientX; ty = e.clientY;
+      const hit = e.target.closest ? e.target.closest('.row, .scard') : null;
+      const over = hit && !e.target.closest('.save, button, select, input');
+      show(over ? (hit.classList.contains('scard') ? 'scard' : 'row') : '');
+      if (on && !raf) raf = requestAnimationFrame(step);
+    }, { passive: true });
+    document.addEventListener('pointerout', function (e) { if (!e.relatedTarget) show(''); }, { passive: true });
+    window.addEventListener('blur', function () { show(''); });
+  }
+
   function initReveal() {
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce || !('IntersectionObserver' in window)) {
@@ -1060,6 +1126,7 @@
   }
 
   function boot() {
+    initCursorTag();
     initChrome();
     initHome();
     initCatalogue();

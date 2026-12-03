@@ -107,6 +107,8 @@ window.MASAR_I18N = (function () {
       'currency.orig': 'Fees as published',
       'currency.sar': 'Fees in riyals',
       'theme.label': 'Ground',
+      'tag.row': 'View programme',
+      'tag.school': 'View school',
     },
     ar: {
       'spec.starts': 'يبدأ',
@@ -202,6 +204,8 @@ window.MASAR_I18N = (function () {
       'currency.orig': 'الرسوم كما نُشرت',
       'currency.sar': 'الرسوم بالريال',
       'theme.label': 'الخلفية',
+      'tag.row': 'عرض البرنامج',
+      'tag.school': 'عرض الكلية',
     }
   };
 

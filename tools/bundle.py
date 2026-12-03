@@ -137,8 +137,11 @@ def main():
 {site_css}
 
 /* Demo-only: the host page supplies the document chrome, so give the bundle
-   the same page background the real site sets on <html>. */
+   the same page background the real site sets on <html>. The chrome mounts
+   are transparent to layout, so the masthead sticks to the page as it does
+   on the real site rather than to a wrapper only as tall as itself. */
 html {{ background: var(--ground); }}
+[data-masar-chrome-top], [data-masar-chrome-bottom] {{ display: contents; }}
 </style>
 
 <script>
